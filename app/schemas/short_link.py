@@ -1,18 +1,28 @@
-from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
+from pydantic import BaseModel, HttpUrl, root_validator
 
-class LinkCreate(BaseModel):
-    original_link: str
-    user_id: int
+from app.core.config import config
 
-class Link(BaseModel):
+
+class ShortLinkCreate(BaseModel):
+    original_link: HttpUrl
+
+
+class ShortLinkUpdate(BaseModel):
+    original_link: Optional[HttpUrl] = None
+    is_active: Optional[bool] = None
+
+
+class ShortLinkResponse(BaseModel):
     id: int
     short_code: str
-    original_link: str
-    create_at: datetime
-    update_at: Optional[datetime] = None
+    original_link: HttpUrl
+    created_at: datetime
+    updated_at: Optional[datetime] = None
 
-    model_config = {
-        "from_attributes": True  # SQLAlchemy modeldan avtomatik convert qilish uchun
-    }
+    @property
+    def short_link(self) -> str:
+        return f"{config.app.app_url}/r/{self.short_code}"
+
+    model_config = {"from_attributes": True}

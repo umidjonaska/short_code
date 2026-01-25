@@ -1,3 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual env
+venv/
 .env
-venv
-__pycache__
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+
+# Alembic
+alembic.ini

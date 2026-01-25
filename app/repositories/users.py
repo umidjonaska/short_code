@@ -1,44 +1,45 @@
-from sqlalchemy import insert, update, delete
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from typing import Optional
 
-from app.models.users import Users
-from app.schemas.users import UserPayload
+from app.models.users import User
+from app.schemas.users import UserStatus
 from app.core.base import BaseRepository
 from app.utils.pagination import PageParams, pagination
 
+
 class UserRepository(BaseRepository):
-    async def get_all(self, page_params: Optional[PageParams] = None):
-        """
-            Users haqida barcha ma'lumotlar
-        """
-        query = select(Users)
 
-        if page_params:
-            return await pagination(self.session, query, page_params)
-        else:
-            result = await self.session.execute(query)
-            return result.scalars().all()
-
-    async def get_one(self, user_id:int):
-        """
-            Id bo'yicha user ma'lumoti
-        """
-        query = select(Users).options(selectinload(Users.links)).where(Users.id == user_id)
-        result = await self.session.execute(query)
+    async def get_by_username(self, username: str) -> User | None:
+        result = await self.session.execute(
+            select(User).where(User.username == username)
+        )
         return result.scalar_one_or_none()
 
-    async def create(self, payload: dict, flush: bool = False, commit: bool = True) -> int | bool:
-        query = insert(Users).values(payload)
-        exc = await self.session.execute(query)
+    async def get_all(self, page_params=None):
+        query = select(User).options(selectinload(User.links))
+        return await pagination(self.session, query, page_params)
 
-        if flush:
-            await self.session.flush()
-            pk = exc.inserted_primary_key
-            return pk[0] if pk else False
-        elif commit:
-            await self.session.commit()
-            return True
+    async def get_one(self, user_id: int) -> User | None:
+        result = await self.session.execute(
+            select(User)
+            .options(selectinload(User.links))
+            .where(User.id == user_id)
+        )
+        return result.scalar_one_or_none()
 
-        return False
+    async def create(self, payload: dict) -> User:
+        user = User(**payload)
+        self.session.add(user)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+    async def delete(self, user_id: int) -> bool:
+        user = await self.get_one(user_id)
+        if not user:
+            return False
+
+        user.status = UserStatus.Deleted
+        await self.session.commit()
+        return True

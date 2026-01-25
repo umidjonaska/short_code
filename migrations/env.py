@@ -4,33 +4,21 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from alembic import context
-
 from app.database.database import Base
 from app.core.config import config as settings
 
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
+  
 config = context.config
 
-SQLALCHEMY_DATABASE_URL = (
-    f"{settings.alembic.ab_connection}://"
-    f"{settings.database.db_username}:{settings.database.db_password}@"
-    f"{settings.database.db_host}:{settings.database.db_port}/"
-    f"{settings.database.db_database}"
-)
+SQLALCHEMY_DATABASE_URL = f'{settings.alembic.ab_connection}://{settings.database.db_username}:{settings.database.db_password}@{settings.database.db_host}:{settings.database.db_port}/{settings.database.db_database}?charset={settings.database.db_charset}'
 config.set_main_option('sqlalchemy.url', SQLALCHEMY_DATABASE_URL)
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
+
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-from app.models.users import Users
-from app.models.short_link import Short_link
+from app.models.users import User
+from app.models.short_link import ShortLink
 
 target_metadata = Base.metadata
 

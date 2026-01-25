@@ -1,34 +1,35 @@
-from app.schemas.short_link import Link
-
 from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional, List
+from typing import List
 from enum import Enum
+from app.schemas.short_link import ShortLinkResponse
+
 
 class UserStatus(str, Enum):
     Active = "aktiv"
     Deleted = "deleted"
     Stopped = "stopped"
 
+
 class UserRole(str, Enum):
     Admin = "admin"
     User = "user"
 
-class UserPayload(BaseModel):
 
+class UserCreate(BaseModel):
     username: str
-    first_name: Optional[str]
-    last_name: Optional[str]
-    role: UserRole = "admin"
-    status: UserStatus = "aktiv"
+    password: str
+    role: UserRole = UserRole.Admin
+    status: UserStatus = UserStatus.Active
 
-class UsersResponse(UserPayload):
 
+class UserResponse(BaseModel):
     id: int
-    create_at: datetime
-    update_at: datetime
-    links: List[Link] = []
+    username: str
+    role: UserRole
+    status: UserStatus
+    created_at: datetime
+    updated_at: datetime
+    links: List[ShortLinkResponse] = []
 
-    model_config = {
-        "from_attributes": True
-    }
+    model_config = {"from_attributes": True}

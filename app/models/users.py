@@ -1,21 +1,40 @@
-from sqlalchemy import String, Integer, DateTime
+from datetime import datetime
+from sqlalchemy import String, Integer, DateTime, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from datetime import date, datetime
-
 from app.database.database import Base
+from app.schemas.users import UserStatus, UserRole
 
-class Users(Base):
+
+class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     username: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
-    first_name: Mapped[str] = mapped_column(String(32))
-    last_name: Mapped[str] = mapped_column(String(32))
-    status: Mapped[str] = mapped_column(String(75), default="admin")
-    role: Mapped[str] = mapped_column(String(75), default="aktiv")
-    create_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now())
-    update_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now())
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    # Relationship
-    links = relationship("Short_link", back_populates="owner", lazy="selectin")
+    status: Mapped[UserStatus] = mapped_column(
+        Enum(UserStatus),
+        default=UserStatus.Active,
+        nullable=False
+    )
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole),
+        default=UserRole.Admin,
+        nullable=False
+    )
+
+    refresh_token: Mapped[str] = mapped_column(String(255), nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow
+    )
+
+    links = relationship(
+        "ShortLink",
+        back_populates="owner",
+        lazy="selectin",
+        cascade="all, delete-orphan"
+    )

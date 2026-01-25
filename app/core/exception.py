@@ -41,3 +41,12 @@ class FailedResponse(JSONResponse):
                  status_code: int = 400):
         content = {"key": key, "detail": detail}
         super().__init__(content=content, status_code=status_code)
+
+
+class ConflictException(HTTPException):
+    def __init__(self, detail: str = "Conflict"):
+        super().__init__(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+class ForbiddenException(HTTPException):
+    def __init__(self, detail: str = "Forbidden"):
+        super().__init__(status_code=status.HTTP_403_FORBIDDEN, detail=detail)

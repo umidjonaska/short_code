@@ -11,7 +11,7 @@ SQLALCHEMY_DATABASE_URL = (
 
 engine = create_async_engine(SQLALCHEMY_DATABASE_URL, echo=True,
                              pool_size=20, max_overflow=20,
-                             pool_pre_ping=True, # Ulanish uzilib qolsa qayta tiklaydi. Harbir so'rovdan oldin ping yuboradi agar server bilan aloq bo'lmasa uni ulaydi.
+                             pool_pre_ping=True, # Ulanish uzilib qolsa qayta tiklaydi. Harbir so'rovdan oldin ping yuboradi agar server bilan aloqa bo'lmasa uni ulaydi.
                              )
 
 # SessionLocal yaratish
@@ -31,7 +31,7 @@ async def get_db() -> AsyncSession:
         try:
             yield db
         except Exception as e:
-            await db.rollback()  # Xato yuzaga kelsa, tranzaksiyani orqaga qaytarish
-            raise e  # Xatoni qaytarish
+            await db.rollback()
+            raise e
         finally:
-            await db.close()  # Sessiyani yopish
+            await db.close()

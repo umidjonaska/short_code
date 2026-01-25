@@ -1,77 +1,72 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import RedirectResponse
+
 from app.services.short_link import LinkService
-from app.schemas.short_link import Link, LinkCreate
-from app.models.users import Users
+from app.schemas.short_link import (
+    ShortLinkCreate,
+    ShortLinkUpdate,
+    ShortLinkResponse,
+)
+from app.models.users import User
 from app.deps import link_service_dp
 from app.auth.service import get_current_user
-from app.utils.pagination import get_page_params, PageParams, Page
+from app.utils.pagination import Page, PageParams, get_page_params
 
-router = APIRouter()
+router = APIRouter(
+    prefix="/links",
+    tags=["Short Links"]
+)
 
-@router.get("/links/", response_model=Page[Link], summary="Barcha linklar")
-async def get_all(
-    current_user: Users = Depends(get_current_user),
+@router.get("/", response_model=Page[ShortLinkResponse])
+async def get_all_links(
     page_params: PageParams = Depends(get_page_params),
-    _service: LinkService = Depends(link_service_dp)
+    current_user: User = Depends(get_current_user),
+    service: LinkService = Depends(link_service_dp),
 ):
-    return await _service.get_all(page_params)
+    return await service.get_all(page_params)
 
-@router.get("/links/{id}/", response_model=Link, summary="Id bo'yicha link")
-async def get_one(
-    id: int,
-    current_user: Users = Depends(get_current_user),
-    _service: LinkService = Depends(link_service_dp),
+@router.get("/{link_id}/", response_model=ShortLinkResponse)
+async def get_link_by_id(
+    link_id: int,
+    current_user: User = Depends(get_current_user),
+    service: LinkService = Depends(link_service_dp),
 ):
-    link = await _service.get_one(id)
-    if not link:
-        raise HTTPException(status_code=404, detail="Link not found")
-    return link
+    return await service.get_one(link_id)
 
-@router.get("/{short_code}", summary="Redirect original linkka")
+@router.post("/", response_model=ShortLinkResponse, status_code=status.HTTP_201_CREATED)
+async def create_short_link(
+    payload: ShortLinkCreate,
+    current_user: User = Depends(get_current_user),
+    service: LinkService = Depends(link_service_dp),
+):
+    link = await service.create(payload=payload, user_id=current_user.id)
+    return ShortLinkResponse.from_orm(link)
+
+
+@router.put("/{link_id}/", response_model=ShortLinkResponse)
+async def update_short_link(
+    link_id: int,
+    payload: ShortLinkUpdate,
+    current_user: User = Depends(get_current_user),
+    service: LinkService = Depends(link_service_dp),
+):
+    link = await service.update(link_id=link_id, payload=payload, user_id=current_user.id)
+    return ShortLinkResponse.from_orm(link)
+
+
+@router.delete("/{link_id}/", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_short_link(
+    link_id: int,
+    current_user: User = Depends(get_current_user),
+    service: LinkService = Depends(link_service_dp),
+):
+    await service.delete(link_id=link_id, user_id=current_user.id)
+
+
+@router.get("/r/{short_code}", include_in_schema=False)
 async def redirect_to_original(
     short_code: str,
-    current_user: Users = Depends(get_current_user),
-    _service: LinkService = Depends(link_service_dp),
+    service: LinkService = Depends(link_service_dp),
 ):
-    url = await _service.resolve_short_code(short_code)
-    if not url:
-        raise HTTPException(status_code=404, detail="Short URL not found")
-    return RedirectResponse(url=url.original_link)
-
-@router.get("/links/by-code/{short_code}", summary="Short code bo‘yicha original link ma’lumotini olish")
-async def get_by_short_code(
-    short_code: str,
-    current_user: Users = Depends(get_current_user),
-    _service: LinkService = Depends(link_service_dp),
-):
-    url = await _service.resolve_short_code(short_code)
-    if not url:
-        raise HTTPException(status_code=404, detail="Short URL not found")
-    return url  # Bu JSON qaytaradi
-
-
-@router.post("/links/", response_model=Link, summary="Short link create")
-async def create_link(
-    payload: LinkCreate,
-    current_user: Users = Depends(get_current_user),
-    _service: LinkService = Depends(link_service_dp),
-):
-    return await _service.create(user_id=payload.user_id, original_link=payload.original_link)
-
-@router.put("/links/", summary="Linklani o'zgartirish")
-async def update(
-    id: int,
-    payload: LinkCreate,
-    current_user: Users = Depends(get_current_user),
-    _service: LinkService = Depends(link_service_dp)
-):
-    return await _service.update(id, payload)
-
-@router.delete("/links/", summary="Linkni o'chirish")
-async def delete(
-    id: int,
-    current_user: Users = Depends(get_current_user),
-    _service: LinkService = Depends(link_service_dp)
-):
-    return await _service.delete(id)
+    link = await service.resolve_short_code(short_code)
+    return RedirectResponse(url=link.original_link, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
